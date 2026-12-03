@@ -21,10 +21,21 @@ printf '3,30\n' >> observations.csv
 dvc add observations.csv
 git add observations.csv.dvc
 git commit -m "Track second toy dataset version"
+second_commit="$(git rev-parse HEAD)"
 
 dvc remote add --local toy "$(cd "../remote" && pwd)"
 dvc push -r toy
+
+git checkout "$first_commit"
+dvc checkout
+printf 'Older version contents:\n'
+cat observations.csv
+git checkout "$second_commit"
+dvc checkout
+
 rm observations.csv
 dvc pull -r toy
 
-printf 'First data commit: %s\nCurrent data commit: %s\n' "$first_commit" "$(git rev-parse HEAD)"
+printf 'Restored current contents:\n'
+cat observations.csv
+printf 'First data commit: %s\nSecond data commit: %s\n' "$first_commit" "$second_commit"

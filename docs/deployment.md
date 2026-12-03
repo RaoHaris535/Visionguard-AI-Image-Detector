@@ -1,24 +1,109 @@
-# Cloud API Deployment
+# Render API and Vercel Interface Deployment
 
-The recommended deployment target is Google Cloud Run. The local Flask interface remains outside the cloud and sends images to the deployed inference API, matching Tasks 7 and 8. The API container loads the champion model once during process startup and requires an `X-API-Key` header for `/predict`.
+The required model API runs as a Docker web service on Render. The lightweight Flask interface can
+run locally for the graded Task 8 demonstration and is also deployable to Vercel from
+`deploy/vercel`. Both interfaces call the same protected Render endpoint.
 
-## Required resources
+## Architecture
 
-- One Google Cloud project with billing enabled
-- Artifact Registry repository named `visionguard`
-- Cloud Build and Cloud Run APIs
-- A generated inference API key stored as a Cloud Run secret or environment variable
+```text
+Local Flask + local PostgreSQL ─┐
+                                ├── HTTPS + X-API-Key ──> Render TensorFlow API
+Vercel Flask + Render PostgreSQL┘
+```
 
-## Deployment outline
+The Render container downloads the exported MLflow champion from the project's GitHub release only
+during process startup, verifies its SHA-256 checksum, and then reuses that model for every request.
+Request handling never contacts GitHub or DagsHub.
 
-1. Authenticate with `gcloud auth login` and select the dedicated project.
-2. Enable Cloud Build, Artifact Registry, and Cloud Run.
-3. Create a Docker-format Artifact Registry repository in `asia-south1`.
-4. Download the MLflow champion artifact to `models/champion.keras` before building.
-5. Submit `cloudbuild.yaml` and deploy the resulting image to Cloud Run.
-6. Configure `MODEL_PATH`, `MODEL_VERSION`, `DECISION_THRESHOLD`, and `INFERENCE_API_KEY`.
-7. Permit public invocation while retaining application-level API-key authentication.
-8. Set maximum instances and a billing budget alert.
-9. Test `/health` and `/predict` from Postman on a second network.
+## Required accounts
 
-Exact commands and screenshots are recorded during the deployment session because project IDs, service URLs, current quotas, and billing terms are account-specific.
+- GitHub account with access to the repository
+- Render account connected to GitHub
+- Vercel account connected to GitHub
+
+## Required secret values
+
+Generate two different random values locally:
+
+```bash
+openssl rand -hex 32
+openssl rand -hex 32
+```
+
+Use one as `INFERENCE_API_KEY` on Render, Vercel, and the local Flask environment. Use the other as
+the Vercel `SECRET_KEY`. Never commit either value.
+
+## Render deployment
+
+1. In Render, create a new Blueprint from this GitHub repository.
+2. Render reads `render.yaml` and proposes the `visionguard-inference-api` web service and
+   `visionguard-postgres` database.
+3. Enter `INFERENCE_API_KEY` when Render requests it.
+4. Apply the Blueprint and wait for the health check at `/health` to pass.
+5. Record the generated `https://<service>.onrender.com` URL.
+
+The free Render web service can spin down after 15 idle minutes, so the first request after an idle
+period can take about one minute. Its filesystem is ephemeral; this is why the model is restored from
+the immutable release asset at startup and prediction history is stored in PostgreSQL instead of SQLite.
+
+## Vercel deployment
+
+1. Import the same GitHub repository into Vercel.
+2. Set the project root directory to `deploy/vercel`.
+3. Set these production environment variables:
+   - `SECRET_KEY`
+   - `INFERENCE_API_URL` with the Render URL
+   - `INFERENCE_API_KEY` with the same Render API key
+   - `DATABASE_URL` with the Render PostgreSQL external URL
+   - `MODEL_VERSION=visionguard-classifier@champion`
+   - `MAX_UPLOAD_MB=8`
+4. Deploy and verify `/`, `/health`, `/predict`, and `/history`.
+
+The Vercel project intentionally excludes TensorFlow. It is only the interface and database client;
+the heavyweight model remains in the Render container.
+
+## Local Flask integration
+
+Set the local untracked `.env` values:
+
+```dotenv
+INFERENCE_MODE=remote
+INFERENCE_API_URL=https://<service>.onrender.com
+INFERENCE_API_KEY=<same-secret-as-render>
+MODEL_VERSION=visionguard-classifier@champion
+```
+
+Start the local application and submit multiple AI and real images:
+
+```bash
+uv run visionguard-web
+```
+
+The `/history` page must show `remote` as the inference source.
+
+## API verification
+
+Health check:
+
+```bash
+curl --fail https://<service>.onrender.com/health
+```
+
+Unauthorized request, expected status 401:
+
+```bash
+curl -i -F image=@sample.jpg https://<service>.onrender.com/predict
+```
+
+Authorized request:
+
+```bash
+curl --fail \
+  -H "X-API-Key: $INFERENCE_API_KEY" \
+  -F image=@sample.jpg \
+  https://<service>.onrender.com/predict
+```
+
+Repeat the authorized request in Postman from a different network and capture the URL, request
+header name, uploaded file field, response status, and JSON body without exposing the API key.

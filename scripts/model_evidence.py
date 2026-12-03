@@ -6,7 +6,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import tensorflow as tf
 
-from visionguard.models.factory import build_baseline, build_transfer
+from visionguard.models.factory import build_baseline, build_transfer, configure_fine_tuning
 
 
 def layer_rows(model: tf.keras.Model):
@@ -34,7 +34,11 @@ def main() -> None:
         lines: list[str] = []
         model.summary(print_fn=lines.append)
         (output / f"{name}_summary.txt").write_text("\n".join(lines), encoding="utf-8")
-    (output / "frozen_trainable_layers.txt").write_text(
+    (output / "frozen_stage_trainable_layers.txt").write_text(
+        "\n".join(layer.name for layer in transfer.layers if layer.trainable), encoding="utf-8"
+    )
+    configure_fine_tuning(transfer, base, unfreeze_layers=20, learning_rate=1e-5)
+    (output / "fine_tuning_trainable_layers.txt").write_text(
         "\n".join(layer.name for layer in base.layers if layer.trainable), encoding="utf-8"
     )
 

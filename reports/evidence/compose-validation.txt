@@ -1,0 +1,44 @@
+VisionGuard Docker Compose validation
+Date: 2026-12-03 (Asia/Karachi)
+
+$ docker compose up --detach --build
+Image visionguard-web Built
+Container visionguard-db-1 Healthy
+Container visionguard-web-1 Started
+
+$ docker compose ps --all
+NAME                IMAGE                SERVICE   STATUS                   PORTS
+visionguard-db-1    postgres:17-alpine   db        Up (healthy)             5432/tcp
+visionguard-web-1   visionguard-web      web       Up (healthy)             0.0.0.0:8000->8000/tcp
+
+$ curl --fail http://127.0.0.1:8000/health
+{"database":"available","inference_mode":"local","model_loaded":true,"model_version":"unregistered","status":"healthy"}
+
+$ docker compose exec -T web id
+uid=999(visionguard) gid=999(visionguard) groups=999(visionguard)
+
+$ docker compose exec -T db psql -U visionguard -d visionguard -c <latest prediction query>
+id | original_filename                                  | verdict | confidence | inference_source
+1  | 10-tips-for-stunning-portrait-photography-9.jpg    | Real    | 0.9324     | local
+
+The Compose service list reports only 5432/tcp for PostgreSQL, with no host mapping. The database is
+reachable from the internal backend network but is not published to the host.
+
+Deliberate failure test
+-----------------------
+An override set MODEL_PATH=/app/models/missing.keras and recreated only the web service.
+The logs showed a clear startup failure:
+
+ValueError: File not found: filepath=/app/models/missing.keras. Please ensure the file is an
+accessible `.keras` zip file.
+ERROR Reason: Worker failed to boot.
+
+The normal Compose configuration was then restored.
+
+$ docker compose restart web
+Container visionguard-web-1 Restarting
+Container visionguard-web-1 Started
+
+$ docker compose ps --all
+visionguard-db-1    Up (healthy)
+visionguard-web-1   Up (healthy)

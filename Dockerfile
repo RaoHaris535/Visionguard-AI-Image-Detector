@@ -13,8 +13,25 @@ RUN python -m venv /opt/venv && \
 WORKDIR /app
 
 COPY pyproject.toml README.md ./
+# The training toolchain (DVC, MLflow, Keras Tuner, plotting libraries) belongs
+# in the development environment, not in the serving image. Install only the
+# web application's runtime dependencies, then install the local package
+# without resolving its full training dependency set.
+RUN pip install --upgrade pip && \
+    pip install \
+      "flask>=3.1,<4" \
+      "gunicorn>=23,<24" \
+      "numpy>=2.1,<2.3" \
+      "pillow>=11,<13" \
+      "psycopg[binary]>=3.2,<4" \
+      "pyyaml>=6.0,<7" \
+      "python-dotenv>=1.1,<2" \
+      "requests>=2.32,<3" \
+      "sqlalchemy>=2.0,<3" \
+      "tensorflow-cpu==2.21.0"
+
 COPY src ./src
-RUN pip install --upgrade pip && pip install .
+RUN pip install --no-deps .
 
 COPY models/champion.keras /app/models/champion.keras
 

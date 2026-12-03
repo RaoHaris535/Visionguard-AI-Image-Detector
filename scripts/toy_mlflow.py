@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -9,9 +10,17 @@ import mlflow.tensorflow
 import numpy as np
 import tensorflow as tf
 
+from visionguard.tracking.mlflow_tools import configure_tracking
+
 
 def run(learning_rate: float, epochs: int) -> None:
-    (x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data()
+    local_dataset = os.getenv("MNIST_DATA")
+    if local_dataset:
+        with np.load(local_dataset) as dataset:
+            x_train, y_train = dataset["x_train"], dataset["y_train"]
+            x_test, y_test = dataset["x_test"], dataset["y_test"]
+    else:
+        (x_train, y_train), (x_test, y_test) = tf.keras.datasets.mnist.load_data()
     x_train = x_train[:5000].astype("float32") / 255.0
     y_train = y_train[:5000]
     x_test = x_test[:1000].astype("float32") / 255.0
@@ -29,7 +38,7 @@ def run(learning_rate: float, epochs: int) -> None:
         loss="sparse_categorical_crossentropy",
         metrics=["accuracy"],
     )
-    mlflow.set_experiment("visionguard-tool-lab-mlflow")
+    configure_tracking("visionguard-tool-lab-mlflow")
     with mlflow.start_run(run_name=f"toy-lr-{learning_rate:g}"):
         mlflow.log_params({"learning_rate": learning_rate, "epochs": epochs, "units": 64})
         history = model.fit(x_train, y_train, validation_split=0.2, epochs=epochs, verbose=2)

@@ -1,0 +1,11 @@
+path,true_label,predicted_label,ai_probability,hypothesis
+ai_generated/1OEipycyFugvcLmEh2_zINQ.png,AI,Real,0.09551697224378586,Content or style likely resembles the opposite class despite normal dimensions.
+real/set-safari-animals-illustration-600nw-2150029883.jpg,Real,AI,0.9808559417724609,Content or style likely resembles the opposite class despite normal dimensions.
+ai_generated/robot-art-for-web-1180x560.jpg,AI,Real,0.12614664435386658,Extreme aspect ratio creates substantial padding and less useful image area.
+real/02-still-for-america-room-loop-superJumbo.jpg,Real,AI,0.9644860029220581,Content or style likely resembles the opposite class despite normal dimensions.
+ai_generated/Ai-art-for-authors-cover-image.jpg,AI,Real,0.14000944793224335,Content or style likely resembles the opposite class despite normal dimensions.
+real/image12.jpeg,Real,AI,0.9514370560646057,Low native resolution may remove generator or camera texture cues.
+ai_generated/Portrait-hero-image.png,AI,Real,0.1530694216489792,Content or style likely resembles the opposite class despite normal dimensions.
+ai_generated/ai-generated-7845357_640.jpg,AI,Real,0.1743396520614624,Content or style likely resembles the opposite class despite normal dimensions.
+real/_128319873_975784e5-9c6c-441e-9d3e-c77a84d5013f.jpg,Real,AI,0.9212053418159485,Content or style likely resembles the opposite class despite normal dimensions.
+ai_generated/an-ai-jungle-landscape-made-by-ai-landscape-generator.jpg,AI,Real,0.19260776042938232,Content or style likely resembles the opposite class despite normal dimensions.

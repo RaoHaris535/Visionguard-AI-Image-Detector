@@ -31,9 +31,10 @@ htmlcov/
 *.db
 
 # Generated evidence and reports
-/reports/screenshots/*
 /output/
 /tmp/
+/toy/dvc/workspace/
+/toy/dvc/remote/
 
 # DVC local credentials/cache
 /.dvc/cache/

@@ -7,7 +7,7 @@
 
 VisionGuard is an end-to-end MLOps project that classifies an uploaded image as AI-generated or real. It pairs reproducible TensorFlow training with DVC data versioning, MLflow experiment tracking, model-registry promotion, a Flask interface, a permanent PostgreSQL audit trail, Docker Compose, automated tests, and a separately deployable inference API.
 
-The application reports a probabilistic signal rather than claiming forensic certainty. Every stored result records the decision, confidence, threshold, model version, inference source, timestamp, and a SHA-256 content hash. Uploaded image bytes are processed in memory and are not retained by the web application.
+The application reports a probabilistic signal rather than claiming forensic certainty. Every stored result records the decision, confidence, threshold, model version, inference source, timestamp, and a SHA-256 content hash. Uploaded image bytes are processed in memory and are not retained by the web application. The production pathway uses a TensorFlow API on Render and a lightweight Flask interface on Vercel; the same interface also runs locally for the graded integration demonstration.
 
 ## System design
 
@@ -51,6 +51,25 @@ The downloaded dataset contains 975 readable files: 539 AI-generated and 436 rea
 
 ![Image dimension and file-size distributions](reports/figures/dimension_histograms.png)
 
+## Measured results
+
+Both models use the same duplicate-free, stratified split. The decision threshold is selected on
+validation data by F1 score and then applied once to the 146-image held-out test set.
+
+| Model | Threshold | Accuracy | Precision | Recall | F1 | ROC-AUC |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Custom CNN baseline | 0.395 | 0.548 | 0.552 | 0.975 | 0.705 | 0.612 |
+| MobileNetV2 transfer model | 0.550 | **0.774** | **0.808** | 0.778 | **0.792** | **0.828** |
+
+The transfer model is the release candidate because it improves test F1 by 8.7 percentage points
+and ROC-AUC by 21.6 points while offering a much healthier precision/recall balance. The baseline's
+high recall comes from an overly aggressive positive decision boundary and is not evidence of a
+stronger classifier.
+
+![Transfer-model training curves](reports/figures/transfer_training_curves.png)
+
+![Transfer-model confusion matrix](reports/figures/transfer_confusion_matrix.png)
+
 ## Repository layout
 
 ```text
@@ -66,6 +85,8 @@ toy/                      Isolated DVC, MLflow, Keras Tuner, and CI exercises
 compose.yaml              Local Flask and PostgreSQL stack
 Dockerfile                Local web application image
 Dockerfile.api            Cloud inference API image
+render.yaml               Render API and PostgreSQL Blueprint
+deploy/vercel/            Lightweight Vercel Flask interface
 ```
 
 ## Quick start
@@ -163,6 +184,7 @@ The best model is registered as `visionguard-classifier`. A model version receiv
 
 - [Operations and troubleshooting](docs/operations.md)
 - [Cloud API deployment](docs/deployment.md)
+- [Measured experiment results](docs/experiment-results.md)
 - [Assessment evidence checklist](docs/evidence-checklist.md)
 
 ## Data and licensing

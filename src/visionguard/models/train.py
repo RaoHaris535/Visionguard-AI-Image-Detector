@@ -168,23 +168,33 @@ def train_transfer(config: dict[str, Any]) -> dict[str, float]:
     return metrics
 
 
-def run(config_path: Path) -> dict[str, dict[str, float]]:
+def run(config_path: Path, model_family: str = "all") -> dict[str, dict[str, float]]:
     config = load_yaml(config_path)
     set_global_seed(int(config["project"]["seed"]))
     Path(config["outputs"]["artifact_dir"]).mkdir(parents=True, exist_ok=True)
     Path(config["outputs"]["figure_dir"]).mkdir(parents=True, exist_ok=True)
-    results = {"baseline": train_baseline(config), "transfer": train_transfer(config)}
-    Path(config["outputs"]["artifact_dir"], "model_comparison.json").write_text(
-        json.dumps(results, indent=2), encoding="utf-8"
-    )
+    results: dict[str, dict[str, float]] = {}
+    if model_family in {"all", "baseline"}:
+        results["baseline"] = train_baseline(config)
+    if model_family in {"all", "transfer"}:
+        results["transfer"] = train_transfer(config)
+    comparison_path = Path(config["outputs"]["artifact_dir"], "model_comparison.json")
+    comparison = json.loads(comparison_path.read_text()) if comparison_path.exists() else {}
+    for family in ("baseline", "transfer"):
+        metrics_path = Path(config["outputs"]["figure_dir"], f"{family}_metrics.json")
+        if metrics_path.exists():
+            comparison[family] = json.loads(metrics_path.read_text())
+    comparison.update(results)
+    comparison_path.write_text(json.dumps(comparison, indent=2), encoding="utf-8")
     return results
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Train both VisionGuard model families")
     parser.add_argument("--config", type=Path, default=Path("configs/training.yaml"))
+    parser.add_argument("--model", choices=("all", "baseline", "transfer"), default="all")
     args = parser.parse_args()
-    print(json.dumps(run(args.config), indent=2))
+    print(json.dumps(run(args.config, args.model), indent=2))
 
 
 if __name__ == "__main__":

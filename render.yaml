@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: visionguard-inference-api
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile.api
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: MODEL_PATH
+        value: /app/models/champion.keras
+      - key: MODEL_VERSION
+        value: visionguard-classifier@champion
+      - key: DECISION_THRESHOLD
+        value: "0.55"
+      - key: MAX_UPLOAD_MB
+        value: "8"
+      - key: MLFLOW_MODEL_NAME
+        value: visionguard-classifier
+      - key: MLFLOW_MODEL_ALIAS
+        value: champion
+      - key: MODEL_DOWNLOAD_URL
+        value: https://github.com/RaoHaris535/Visionguard-AI-Image-Detector/releases/download/model-v1/champion.keras
+      - key: MODEL_SHA256
+        value: 8130bc963389ae4be72ddf05841bb6824d2b8c65052ce739b3e345a2aeaf244e
+      - key: INFERENCE_API_KEY
+        sync: false
+
+databases:
+  - name: visionguard-postgres
+    plan: free
+    databaseName: visionguard
+    user: visionguard

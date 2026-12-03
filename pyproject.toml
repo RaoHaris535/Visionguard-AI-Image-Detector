@@ -29,6 +29,7 @@ dependencies = [
   "seaborn>=0.13,<1",
   "sqlalchemy>=2.0,<3",
   "tensorflow-cpu==2.21.0",
+  "tensorboard>=2.21,<2.22",
   "waitress>=3.0,<4",
 ]
 
