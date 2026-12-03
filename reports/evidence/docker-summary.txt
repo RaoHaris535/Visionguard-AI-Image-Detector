@@ -1,0 +1,27 @@
+VisionGuard Docker evidence summary
+Date: 2026-12-03 (Asia/Karachi)
+
+Warm-up exercise
+nginx:alpine ran on host port 18080 with a read-only bind mount.
+curl returned: VisionGuard Docker warm-up volume mounted successfully.
+Logs, an interactive shell, container listing, stop and removal were verified.
+
+Compose stack
+visionguard-db-1   postgres:17-alpine   Up (healthy)   5432/tcp
+visionguard-web-1  visionguard-web      Up (healthy)   0.0.0.0:8000->8000/tcp
+Database port 5432 has no host mapping.
+Web container identity: uid=999(visionguard) gid=999(visionguard)
+
+Image analysis
+Original web image: 3,523,802,435 bytes
+Optimized web image: 2,335,862,236 bytes
+Reduction: 33.7 percent
+Production API image: 2,207,486,814 bytes
+Largest layer before: dependency installation, about 2.60 GB
+Largest layer after: dependency installation, about 1.68 GB
+
+Deliberate failure and recovery
+MODEL_PATH=/app/models/missing.keras
+ValueError: File not found: filepath=/app/models/missing.keras
+The override was removed, the web service was recreated, and both services
+returned to healthy status.

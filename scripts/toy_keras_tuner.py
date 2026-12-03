@@ -1,6 +1,10 @@
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 import keras_tuner as kt
+import pandas as pd
 import tensorflow as tf
 
 
@@ -36,7 +40,26 @@ def main() -> None:
     )
     tuner.search(x_train, y_train, validation_split=0.2, epochs=5, verbose=2)
     tuner.results_summary()
-    print("Best settings:", tuner.get_best_hyperparameters(1)[0].values)
+    best = tuner.get_best_hyperparameters(1)[0].values
+    rows = []
+    for trial in tuner.oracle.trials.values():
+        rows.append(
+            {
+                "trial_id": trial.trial_id,
+                **trial.hyperparameters.values,
+                "score": trial.score,
+                "status": trial.status,
+            }
+        )
+    artifacts = Path("artifacts")
+    artifacts.mkdir(exist_ok=True)
+    pd.DataFrame(rows).sort_values("score", ascending=False).to_csv(
+        artifacts / "toy_tuner_results.csv", index=False
+    )
+    (artifacts / "toy_tuner_best.json").write_text(
+        json.dumps(best, indent=2), encoding="utf-8"
+    )
+    print("Best settings:", best)
 
 
 if __name__ == "__main__":

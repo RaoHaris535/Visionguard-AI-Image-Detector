@@ -1,0 +1,29 @@
+VisionGuard DVC validation
+Date: 2026-12-03 (Asia/Karachi)
+
+$ git -C toy/dvc/workspace log --oneline --all
+4d58d64 Track second toy dataset version
+3e49cb0 Track first toy dataset version
+
+I checked out the first commit, restored its matching CSV with dvc checkout,
+returned to the second commit, pushed the object to the configured toy remote,
+deleted the working CSV, and recovered it with dvc pull.
+
+$ dvc status -c -r toy
+Cache and remote 'toy' are in sync.
+
+$ cat toy/dvc/workspace/observations.csv.dvc
+outs:
+- md5: 9b42170be4104a14996f35c70613c62f
+  size: 31
+  path: observations.csv
+
+$ cat data/raw.dvc
+outs:
+- md5: 378ce2c373bfe67891ca71ee4d548753.dir
+  size: 503783378
+  nfiles: 975
+  path: raw
+
+The pointer records the content hash, size, file count and path. Git stores the
+small pointer while DVC storage holds the 503,783,378 bytes of image data.

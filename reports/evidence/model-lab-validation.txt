@@ -1,0 +1,27 @@
+VisionGuard model and tuning evidence
+Date: 2026-12-03 (Asia/Karachi)
+
+Frozen MobileNetV2 stage - trainable layers
+image
+global_average_pool
+classifier_dropout
+ai_probability
+
+Fine-tuning stage - last trainable block
+block_15_expand through block_16_project
+Conv_1
+out_relu
+
+Fashion-MNIST Keras Tuner tool lab
+6 trials completed; best validation accuracy: 0.8330
+Best settings: 128 dense units, learning rate 0.01
+
+VisionGuard Keras Tuner
+8 trials completed; best validation ROC-AUC: 0.8628
+Best settings: 40 unfrozen layers, dropout 0.20, learning rate 0.00003
+
+Saved artifacts
+artifacts/toy_tuner_results.csv
+artifacts/tuner_results.csv
+artifacts/model_evidence/frozen_stage_trainable_layers.txt
+artifacts/model_evidence/fine_tuning_trainable_layers.txt

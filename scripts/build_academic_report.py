@@ -16,15 +16,23 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 SCREENSHOTS = REPORTS / "screenshots"
-OUTPUT = REPORTS / "Muhammad_Haris_VisionGuard_Report.docx"
-ROLL_NUMBER = os.getenv("ROLL_NUMBER", "[Roll number required]")
-GRADED_COMMIT = os.getenv("GRADED_COMMIT", "f72beb04549551ab2049b6982600a974aea9ff39")
+ROLL_NUMBER = os.getenv("ROLL_NUMBER", "23L-0807")
+OUTPUT = REPORTS / f"{ROLL_NUMBER}_VisionGuard.docx"
+GRADED_COMMIT = os.getenv("GRADED_COMMIT", "865ea1cc86bd016c14d3ae2d7a701ab37cb247c2")
 LIVE_API_URL = os.getenv(
     "LIVE_API_URL", "https://visionguard-inference-api.onrender.com"
 )
 LIVE_WEB_URL = os.getenv(
     "LIVE_WEB_URL", "https://visionguard-ai-image-detector.vercel.app"
 )
+GITHUB_URL = "https://github.com/RaoHaris535/Visionguard-AI-Image-Detector"
+DAGSHUB_URL = "https://dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector"
+MLFLOW_URL = DAGSHUB_URL + "/experiments"
+MODEL_RELEASE_URL = GITHUB_URL + "/releases/tag/model-v1"
+MAIN_CI_URL = GITHUB_URL + "/actions/runs/47010656127"
+TOY_REPO_URL = "https://github.com/RaoHaris535/visionguard-ci-lab"
+TOY_RED_CI_URL = TOY_REPO_URL + "/actions/runs/47007964533"
+TOY_GREEN_CI_URL = TOY_REPO_URL + "/actions/runs/47008037777"
 
 
 def set_cell_border(cell, color="B7B7B7", size="6"):
@@ -89,12 +97,25 @@ def add_body(document, text):
     return paragraph
 
 
-def add_figure(document, path, caption, width=6.25):
+def add_linked_body(document, parts):
+    """Add justified prose where (text, URL) tuples become hyperlinks."""
+    paragraph = document.add_paragraph()
+    paragraph.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    for part in parts:
+        if isinstance(part, tuple):
+            add_hyperlink(paragraph, part[0], part[1])
+        else:
+            paragraph.add_run(part)
+    return paragraph
+
+
+def add_figure(document, path, caption, width=6.25, page_break_before=False):
     if not path.exists():
         return
     picture = document.add_paragraph()
     picture.alignment = WD_ALIGN_PARAGRAPH.CENTER
     picture.paragraph_format.keep_with_next = True
+    picture.paragraph_format.page_break_before = page_break_before
     picture.add_run().add_picture(str(path), width=Inches(width))
     cap = document.add_paragraph(caption, style="Caption")
     cap.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -157,6 +178,13 @@ for name, size in (("Title", 18), ("Heading 1", 14), ("Heading 2", 12)):
     style.paragraph_format.space_before = Pt(10 if name != "Title" else 0)
     style.paragraph_format.space_after = Pt(6)
 
+# Word's built-in Title style can carry a coloured bottom border.  The report is
+# intentionally plain, so remove that border explicitly.
+title_ppr = styles["Title"].element.get_or_add_pPr()
+title_border = title_ppr.find(qn("w:pBdr"))
+if title_border is not None:
+    title_ppr.remove(title_border)
+
 caption = styles["Caption"]
 caption.font.name = "Times New Roman"
 caption._element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
@@ -193,11 +221,11 @@ for label, value in (
 paragraph = doc.add_paragraph()
 paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
 paragraph.add_run("GitHub: ").bold = True
-add_hyperlink(paragraph, "github.com/RaoHaris535/Visionguard-AI-Image-Detector", "https://github.com/RaoHaris535/Visionguard-AI-Image-Detector")
+add_hyperlink(paragraph, "github.com/RaoHaris535/Visionguard-AI-Image-Detector", GITHUB_URL)
 paragraph = doc.add_paragraph()
 paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
 paragraph.add_run("DagsHub: ").bold = True
-add_hyperlink(paragraph, "dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector", "https://dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector")
+add_hyperlink(paragraph, "dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector", DAGSHUB_URL)
 paragraph = doc.add_paragraph()
 paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
 paragraph.add_run("Live API URL: ").bold = True
@@ -223,9 +251,20 @@ add_body(doc, "I built VisionGuard as an end-to-end MLOps project that classifie
 add_heading(doc, "Task 1 Data Understanding and Versioning")
 add_heading(doc, "1.1 Environment", 2)
 add_body(doc, "I used an isolated Python 3.12 environment managed with uv and locked the dependencies in uv.lock. I used TensorFlow CPU 2.21.0 because the available machine did not require a CUDA runtime for this assignment. The repository documents the command that prints the Python version, TensorFlow version, installed packages, and visible GPU devices.")
+add_figure(doc, SCREENSHOTS / "environment-evidence.png", "Evidence A. Isolated environment versions and TensorFlow GPU check.", 6.1)
 
+doc.add_page_break()
 add_heading(doc, "1.2 Dataset Audit", 2)
 add_body(doc, "I wrote an audit script that opened every file and recorded its class, file size, width, height, colour mode, format, and SHA-256 content hash. The dataset contained 975 readable images: 539 AI-generated images and 436 real images. I found no corrupt files. I found one exact duplicate pair and excluded it before creating the split. The final deterministic split contained 681 training images, 146 validation images, and 146 test images.")
+add_table(
+    doc,
+    ["Class", "Images", "Width min/med/max", "Height min/med/max", "File size min/med/max (B)"],
+    [
+        ["AI generated", "539", "225 / 1,024 / 6,000", "135 / 800 / 4,001", "11,738 / 199,760 / 5,626,183"],
+        ["Real", "436", "183 / 920 / 8,495", "158 / 720 / 7,091", "11,311 / 144,840 / 10,195,352"],
+    ],
+    [1.05, 0.6, 1.55, 1.55, 2.0],
+)
 
 add_heading(doc, "1.3 Visual Exploration", 2)
 add_figure(doc, FIGURES / "sample_grid.png", "Figure 1. Sample images from both classes.", 6.1)
@@ -235,6 +274,7 @@ add_body(doc, "The source images had different dimensions and file sizes. I ther
 
 add_heading(doc, "1.4 DVC", 2)
 add_body(doc, "I first used a small CSV in a separate toy repository to practise DVC. I tracked two versions, returned to the older version, pushed the data to remote storage, deleted the local copy, and recovered it with dvc pull. I then tracked the real dataset through DagsHub storage. Git stores the small data/raw.dvc pointer, which contains the object hash and metadata. The image files remain outside Git so repository history does not grow by hundreds of megabytes.")
+add_figure(doc, SCREENSHOTS / "dvc-evidence.png", "Evidence B. Toy DVC commits, synchronized remote and project pointer files.", 6.1)
 
 add_heading(doc, "Task 2 Model Development")
 add_heading(doc, "2.1 Input Pipeline", 2)
@@ -244,6 +284,7 @@ add_figure(doc, FIGURES / "augmented_batch.png", "Figure 3. One augmented traini
 add_heading(doc, "2.2 Baseline CNN", 2)
 add_body(doc, "I built a small CNN from convolution, batch-normalization, pooling, dropout, and dense layers with one sigmoid output. The convolution layers learn local image patterns, pooling reduces spatial size, normalization stabilizes training, and dropout reduces overfitting. I used binary cross-entropy because this is a two-class probability problem and used Adam as the optimizer.")
 add_figure(doc, FIGURES / "baseline_model_summary.png", "Figure 4. Baseline model summary with output shapes and parameter counts.", 5.1)
+add_figure(doc, FIGURES / "baseline_training_curves.png", "Evidence C. Baseline loss and accuracy curves.", 5.9)
 
 add_heading(doc, "2.3 Transfer Learning", 2)
 add_body(doc, "I loaded MobileNetV2 with ImageNet weights and removed its original classifier. I first froze the backbone and trained a new pooling, dropout, and sigmoid head. I then unfroze only the last block and continued with a smaller learning rate. I used the MobileNetV2 preprocessing function in both training and inference so the model receives the same numeric input range in both places.")
@@ -272,15 +313,21 @@ add_figure(doc, FIGURES / "misclassified_grid.png", "Figure 8. Ten misclassified
 add_body(doc, "I reviewed ten mistakes individually. Common sources of ambiguity were blur, compression, illustration-like texture, smooth skin, watermarks, and visually simple scenes. These errors show that the model may respond to production artifacts as well as semantic evidence, which is another reason to present the result as a probability rather than proof.")
 
 add_heading(doc, "2.7 Keras Tuner", 2)
-add_body(doc, "I first tested the tuner workflow on Fashion-MNIST. I then ran eight VisionGuard trials over learning rate, dropout, and the number of unfrozen MobileNetV2 layers. The best short trial used 40 unfrozen layers, dropout 0.20, and a learning rate of 0.00003, with validation ROC-AUC 0.863. Unfrozen depth had the clearest effect because it controls how much of the pretrained representation adapts to this dataset. I did not automatically promote the highest tuner score because repeated selection on one validation set can overfit that set.")
+add_body(doc, "I first tested the tuner workflow on Fashion-MNIST. Six toy trials produced a best validation accuracy of 0.833 with 128 units and a learning rate of 0.01. I then ran eight VisionGuard trials over learning rate, dropout, and the number of unfrozen MobileNetV2 layers. The best short trial used 40 unfrozen layers, dropout 0.20, and a learning rate of 0.00003, with validation ROC-AUC 0.863. Unfrozen depth had the clearest effect because it controls how much of the pretrained representation adapts to this dataset. I did not automatically promote the highest tuner score because repeated selection on one validation set can overfit that set.")
+add_figure(doc, SCREENSHOTS / "model-lab-evidence.png", "Evidence D. Frozen and fine-tuned layers plus toy and project tuner results.", 6.1)
 
 add_heading(doc, "Task 3 Experiment Tracking")
 add_heading(doc, "3.1 Local MLflow Lab", 2)
 add_body(doc, "I trained a small Fashion-MNIST model and logged its parameters, per-epoch metrics, learning curve, and model to a local MLflow server. Two learning rates produced validation accuracies of 0.909 and 0.887 after three epochs. In my use of MLflow, an experiment groups related runs, a run represents one execution, a parameter is an input setting, a metric is a measured value, an artifact is an output file or model, and a tag is searchable descriptive metadata.")
-add_figure(doc, SCREENSHOTS / "mlflow-local-comparison.png", "Figure 9. Local MLflow experiment view used for the tool lab.", 6.1)
+add_figure(doc, SCREENSHOTS / "mlflow-local-comparison.png", "Figure 9. Local MLflow experiments list used for the tool lab.", 6.1)
 
 add_heading(doc, "3.2 DagsHub Setup", 2)
-add_body(doc, "I connected the GitHub repository to DagsHub and configured the MLflow tracking address and token through environment variables. I kept .env and .dvc/config.local outside Git. I also repeated the toy MLflow run against DagsHub to confirm that remote tracking worked.")
+add_linked_body(doc, [
+    "I connected the GitHub repository to DagsHub and configured the ",
+    ("MLflow tracking project", MLFLOW_URL),
+    " address and token through environment variables. I kept .env and .dvc/config.local outside Git. I also repeated the toy MLflow run against DagsHub to confirm that remote tracking worked.",
+])
+add_figure(doc, SCREENSHOTS / "mlflow-dagshub-evidence.png", "Evidence F. DagsHub tracking, ignored secrets, required artifacts and model registry.", 6.1)
 
 add_heading(doc, "3.3 Instrumented Training", 2)
 add_body(doc, "I logged the baseline manually and used TensorFlow autologging for the transfer model. Manual logging gave me exact control over names, tags, and selected artifacts. Autologging captured framework parameters and training histories with less code, although its output was broader and less selective. Both runs include the seed, Git revision, DVC data version, hyperparameters, epoch metrics, and final evaluation.")
@@ -316,7 +363,7 @@ add_heading(doc, "4.2 Routes and Validation", 2)
 add_body(doc, "I created upload, result, history, and health routes. The upload route rejects unsupported extensions, requests above the configured size, and files that cannot be decoded as images. I sanitize filenames before display or logging and process the uploaded bytes in memory without saving the original image.")
 add_figure(doc, SCREENSHOTS / "error-type.png", "Figure 10. Rejection of an unsupported file type.", 5.4)
 add_figure(doc, SCREENSHOTS / "error-corrupt.png", "Figure 11. Rejection of a file that cannot be decoded as an image.", 5.4)
-add_figure(doc, SCREENSHOTS / "error-size.png", "Figure 12. Rejection of a file above the configured limit.", 5.4)
+add_figure(doc, SCREENSHOTS / "error-size.png", "Figure 12. Rejection of a file above the configured limit.", 5.4, page_break_before=True)
 
 add_heading(doc, "4.3 Interface", 2)
 add_body(doc, "I created a simple upload page, a result page that shows the label and confidence, and a history page. I also display a caveat so the user understands that the classification is uncertain.")
@@ -346,24 +393,63 @@ add_body(doc, "Docker reported 3,523,802,435 bytes for the original web image an
 
 add_heading(doc, "6.5 Operations and Troubleshooting", 2)
 add_body(doc, "I demonstrated start, stop, restart, logs, health checks, and shells inside both services. The web process ran as uid 999 rather than root. I deliberately overrode MODEL_PATH with /app/models/missing.keras. Gunicorn then failed with a clear Keras file-not-found message. I diagnosed that message from the Compose logs, removed the override, recreated the service, and confirmed that both web and database services returned to healthy status. A normal docker compose down preserves the named database volume.")
+add_figure(doc, SCREENSHOTS / "docker-evidence.png", "Evidence G. Docker warm-up, healthy Compose stack, image sizes and failure recovery.", 6.1)
 
 add_heading(doc, "6.6 GitHub Actions", 2)
-add_body(doc, "I created a separate public throwaway repository for the CI lab. Run 47007964533 failed on purpose in both Python 3.11 and 3.12 because the test asserted that 2 + 2 equals 5. I corrected the assertion, and run 47008037777 passed in both matrix jobs. In the main project, run 47007536281 passed Ruff, pytest on Python 3.11 and 3.12, and the Docker build. The README shows the status badge. I keep workflow credentials in GitHub repository or environment secrets because values written in workflow YAML would become part of repository history.")
+add_linked_body(doc, [
+    "I created a separate public throwaway repository for the CI lab. ",
+    ("Run 47007964533", TOY_RED_CI_URL),
+    " failed on purpose in both Python 3.11 and 3.12 because the test asserted that 2 + 2 equals 5. I corrected the assertion, and ",
+    ("run 47008037777", TOY_GREEN_CI_URL),
+    " passed in both matrix jobs. In the main project, ",
+    ("final run 47010656127", MAIN_CI_URL),
+    " passed Ruff, pytest on Python 3.11 and 3.12, and the Docker build. The README shows the status badge. I keep workflow credentials in GitHub repository or environment secrets because values written in workflow YAML would become part of repository history.",
+])
 add_figure(doc, SCREENSHOTS / "toy-ci-red.jpg", "Figure 17. Deliberately failing two-version CI matrix run.", 6.1)
 add_figure(doc, SCREENSHOTS / "toy-ci-green.jpg", "Figure 18. Corrected two-version CI matrix run.", 6.1)
 add_figure(doc, SCREENSHOTS / "project-ci-green.jpg", "Figure 19. Green VisionGuard quality and Docker build workflow.", 6.1)
 
 add_heading(doc, "Task 7 API Deployment")
-add_body(doc, f"I deployed the TensorFlow inference API as a free Docker web service on Render at {LIVE_API_URL}. Render built commit f72beb0, downloaded the exported champion model from the model-v1 GitHub release, verified its SHA-256 checksum, and reported the service Live after 2 minutes 5 seconds. The public /health route returned HTTP 200 and model_loaded true. The protected /predict route requires X-API-Key; an authenticated real-image request returned HTTP 200, label Real, confidence 0.9324, and threshold 0.55. I also created a free Render PostgreSQL database for persistent web history. I chose this split because TensorFlow does not fit comfortably in a Vercel function, while Vercel is suitable for the lightweight Flask interface.")
+add_linked_body(doc, [
+    "I deployed the TensorFlow inference API as a free Docker web service on Render at ",
+    (LIVE_API_URL, LIVE_API_URL),
+    ". Render built commit f72beb0, downloaded the exported champion model from the ",
+    ("model-v1 GitHub release", MODEL_RELEASE_URL),
+    ", verified its SHA-256 checksum, and reported the service Live after 2 minutes 5 seconds. The public ",
+    ("/health route", LIVE_API_URL + "/health"),
+    " returned HTTP 200 and model_loaded true. The protected /predict route requires X-API-Key; an authenticated real-image request returned HTTP 200, label Real, confidence 0.9324, and threshold 0.55. I also created a free Render PostgreSQL database for persistent web history. I chose this split because TensorFlow does not fit comfortably in a Vercel function, while Vercel is suitable for the lightweight Flask interface.",
+])
+add_heading(doc, "7.1 Deployment Procedure", 2)
+for step in (
+    "I published the champion.keras file as the model-v1 GitHub release asset and recorded its SHA-256 checksum.",
+    "I connected Render to the GitHub repository through render.yaml. Render built deploy/render/Dockerfile, downloaded the release asset during the build, verified the checksum, and started the protected inference API.",
+    "I added the inference key only as a Render secret, then verified the public /health route and an authenticated multipart /predict request.",
+    "I created managed PostgreSQL on Render and supplied its connection string only through the web application's environment variables.",
+    "I imported the same GitHub repository into Vercel, selected deploy/vercel as the project root, added the Render API URL, inference key, database URL and Flask secret as environment variables, and deployed the lightweight Flask interface.",
+    "I uploaded real and AI-generated samples through the deployed interface and confirmed that both responses appeared in the persistent history view.",
+    "I tested the public API health route with Postman Cloud Agent. The first cold request reached its 30-second limit while Render woke up; the immediate retry returned HTTP 200 in 4.40 seconds.",
+):
+    paragraph = doc.add_paragraph(style="List Number")
+    paragraph.add_run(step)
 add_figure(doc, SCREENSHOTS / "render-live.jpg", "Figure 20. Live Render inference service for the graded commit.", 6.1)
 add_figure(doc, SCREENSHOTS / "render-health.jpg", "Figure 21. Public Render health response.", 5.8)
+add_figure(doc, SCREENSHOTS / "vercel-deployment.jpg", "Figure 22. Successful Vercel deployment of the lightweight Flask interface.", 6.1)
+add_heading(doc, "7.2 Postman Cloud-Agent Test", 2)
+add_body(doc, "I sent GET /health from Postman Cloud Agent, so the request came from Postman's remote infrastructure rather than my local Flask process. The first attempt timed out at the Cloud Agent's 30-second limit while the free Render service was waking from an idle state. I retried after warm-up and received HTTP 200 in 4.40 seconds with model_loaded true and status healthy. I used the public health route so no secret appeared in the screenshot. The authenticated prediction endpoint was tested separately by the deployed Vercel application and returned the two stored predictions shown in Task 8.")
+add_figure(doc, SCREENSHOTS / "postman-health.jpg", "Figure 23. Successful Render health request from Postman Cloud Agent.", 6.1)
 
 add_heading(doc, "Task 8 Flask and API Integration")
-add_body(doc, f"I ran Flask locally with remote inference mode and pointed it at {LIVE_API_URL}. I uploaded a real photograph and an AI-generated image through the localhost /predict view. Flask sent both files to Render over HTTPS, displayed the responses, and stored them in its history database with inference_source set to remote and model version visionguard-classifier@champion. The real sample returned confidence 0.9324; the AI-generated sample returned confidence 0.9862. The same lightweight interface is deployed on Vercel at {LIVE_WEB_URL}, where it calls Render and stores history in the managed PostgreSQL database.")
-add_figure(doc, SCREENSHOTS / "remote-inference-history.png", "Figure 22. API-backed local history before public deployment.", 6.0)
-add_figure(doc, SCREENSHOTS / "task8-live-history.jpg", "Figure 23. Local Flask history produced by the live Render API.", 6.0)
-add_figure(doc, SCREENSHOTS / "vercel-live.jpg", "Figure 24. Live Vercel Flask interface.", 6.0)
-add_figure(doc, SCREENSHOTS / "vercel-history.jpg", "Figure 25. Vercel history stored in managed PostgreSQL.", 6.0)
+add_linked_body(doc, [
+    "I ran Flask locally with remote inference mode and pointed it at ",
+    (LIVE_API_URL, LIVE_API_URL),
+    ". I uploaded a real photograph and an AI-generated image through the localhost /predict view. Flask sent both files to Render over HTTPS, displayed the responses, and stored them in its history database with inference_source set to remote and model version visionguard-classifier@champion. The real sample returned confidence 0.9324; the AI-generated sample returned confidence 0.9862. The same lightweight interface is deployed on Vercel at ",
+    (LIVE_WEB_URL, LIVE_WEB_URL),
+    ", where it calls Render and stores history in the managed PostgreSQL database.",
+])
+add_figure(doc, SCREENSHOTS / "remote-inference-history.png", "Figure 24. API-backed local history before public deployment.", 6.0)
+add_figure(doc, SCREENSHOTS / "task8-live-history.jpg", "Figure 25. Local Flask history produced by the live Render API.", 6.0)
+add_figure(doc, SCREENSHOTS / "vercel-live.jpg", "Figure 26. Live Vercel Flask interface.", 6.0)
+add_figure(doc, SCREENSHOTS / "vercel-history.jpg", "Figure 27. Vercel history stored in managed PostgreSQL.", 6.0)
 
 add_heading(doc, "Conclusion")
 add_body(doc, "I completed the end-to-end VisionGuard workflow: data audit and DVC versioning, two TensorFlow models, controlled tuning and evaluation, MLflow/DagsHub tracking, model registry promotion, Flask validation and history, Docker/Compose operations, red-to-green CI evidence, a public Render inference API, and a Vercel interface backed by managed PostgreSQL. MobileNetV2 performed better than the custom CNN, but its test ROC-AUC of 0.828 and the error analysis show that the result remains probabilistic and must not be treated as forensic proof.")

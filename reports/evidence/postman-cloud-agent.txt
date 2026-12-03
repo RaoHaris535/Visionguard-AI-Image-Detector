@@ -1,0 +1,25 @@
+VisionGuard Postman cloud-agent verification
+Date: 2026-12-03 (Asia/Karachi)
+
+Request
+GET https://visionguard-inference-api.onrender.com/health
+Agent: Postman Cloud Agent
+
+The first request reached Postman's 30-second Cloud Agent limit while Render's
+free service was waking from an idle state. I immediately retried after the
+service had warmed.
+
+Successful retry
+HTTP status: 200 OK
+Response time: 4.40 seconds
+Response size: 393 bytes
+
+{
+  "model_loaded": true,
+  "status": "healthy"
+}
+
+The Cloud Agent sent this request from Postman's remote infrastructure rather
+than from the local Flask process. No API key or other secret was displayed in
+the request or screenshot. Authenticated prediction behavior was verified
+separately through the deployed Vercel-to-Render integration.

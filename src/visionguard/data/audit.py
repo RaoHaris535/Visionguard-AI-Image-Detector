@@ -108,28 +108,24 @@ def save_eda(frame: pd.DataFrame, data_dir: Path, output_dir: Path, seed: int = 
     fig.savefig(output_dir / "sample_grid.png", dpi=180, bbox_inches="tight")
     plt.close(fig)
 
-    long = clean.melt(
-        id_vars=["label"],
-        value_vars=["width", "height", "file_size_bytes"],
-        var_name="measurement",
-        value_name="value",
-    )
-    grid = sns.displot(
-        data=long,
-        x="value",
-        hue="label",
-        col="measurement",
-        kind="hist",
-        element="step",
-        common_norm=False,
-        facet_kws={"sharex": False, "sharey": False},
-        height=4,
-        aspect=1.05,
-    )
-    grid.set_titles("{col_name}")
-    grid.figure.suptitle("Image dimension and file-size distributions", y=1.05, fontweight="bold")
-    grid.savefig(output_dir / "dimension_histograms.png", dpi=180, bbox_inches="tight")
-    plt.close(grid.figure)
+    measurements = ("width", "height", "file_size_bytes")
+    fig, axes = plt.subplots(1, len(measurements), figsize=(13, 4))
+    for axis, measurement in zip(axes, measurements, strict=True):
+        sns.histplot(
+            data=clean,
+            x=measurement,
+            hue="label",
+            element="step",
+            common_norm=False,
+            ax=axis,
+        )
+        axis.set_title(measurement)
+        axis.set_xlabel(measurement.replace("_", " "))
+        axis.set_ylabel("Count")
+    fig.suptitle("Image dimension and file-size distributions", fontweight="bold")
+    fig.tight_layout()
+    fig.savefig(output_dir / "dimension_histograms.png", dpi=180, bbox_inches="tight")
+    plt.close(fig)
 
 
 def run(data_dir: Path, output_dir: Path) -> dict[str, object]:

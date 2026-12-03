@@ -114,3 +114,9 @@ Repeat the authorized request in Postman from a different network and capture th
 header name, uploaded file field, response status, and JSON body without exposing the API key.
 The importable `postman/VisionGuard.postman_collection.json` collection already contains the health
 and prediction requests; its `api_key` collection variable is intentionally empty.
+
+The public health request was verified on 2026-12-03 through Postman Cloud Agent. The first request
+reached the agent's 30-second limit while the free Render service was waking; an immediate retry
+returned HTTP 200 in 4.40 seconds with `model_loaded: true` and `status: healthy`. The report includes
+the Postman screenshot. Authenticated multipart predictions were verified separately through the
+deployed Vercel-to-Render path so the API key did not appear in report evidence.

@@ -1,7 +1,8 @@
 VisionGuard Vercel deployment verification
 Date: 2026-12-03 (Asia/Karachi)
 Project: visionguard-ai-image-detector
-Commit: cf1992c
+Initial successful commit: cf1992c
+Final deployed commit: 865ea1c
 Production URL: https://visionguard-ai-image-detector.vercel.app
 
 Configuration
@@ -37,4 +38,5 @@ Troubleshooting
 The first build failed because a legacy `functions.app.py` pattern did not match a function inside an
 `api` directory. Current Vercel Flask deployments recognize the top-level `app` object directly. I
 removed the unnecessary `vercel.json` rewrite/function pattern, pushed commit cf1992c, and Vercel's
-zero-configuration Flask preset deployed successfully.
+zero-configuration Flask preset deployed successfully. Commit 865ea1c then published the final live
+links and responsive history layout; Vercel reported that deployment Ready as well.

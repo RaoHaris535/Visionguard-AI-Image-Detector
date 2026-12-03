@@ -1,0 +1,32 @@
+VisionGuard MLflow and DagsHub evidence
+Date: 2026-12-03 (Asia/Karachi)
+
+Public project
+https://dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector
+
+Tracking configuration
+MLFLOW_TRACKING_URI, MLFLOW_TRACKING_USERNAME and MLFLOW_TRACKING_PASSWORD
+were supplied through the untracked .env file.
+
+$ git check-ignore .env .dvc/config.local
+.env
+.dvc/config.local
+
+Tracked VisionGuard runs include manual baseline logging, TensorFlow autologging,
+and six controlled transfer-learning comparisons. Runs record the Git revision,
+DVC data version, seed, parameters, epoch metrics and final metrics.
+
+Required run artifacts
+confusion matrix and ROC curve
+train, validation and test split manifests
+installed package list
+trained Keras model
+
+Model registry
+Registered model: visionguard-classifier
+Version 1: MobileNetV2 transfer model, alias champion
+Version 2: custom CNN baseline
+
+The separate load-by-alias script returned AI generated with probability 0.563
+at the fixed 0.55 threshold. Deployment exports this champion once rather than
+contacting DagsHub for every request.
