@@ -1,0 +1,66 @@
+{
+  "info": {
+    "_postman_id": "c4514f0f-cffd-4e26-84d7-b451228d789e",
+    "name": "VisionGuard Public API",
+    "description": "Health and protected prediction requests for the deployed VisionGuard Render API. Set api_key locally; never commit its value.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://visionguard-inference-api.onrender.com",
+      "type": "string"
+    },
+    {
+      "key": "api_key",
+      "value": "",
+      "type": "secret"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Public readiness check. Expected HTTP 200 and model_loaded=true."
+      },
+      "response": []
+    },
+    {
+      "name": "Predict Image",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "image",
+              "type": "file",
+              "src": []
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{base_url}}/predict",
+          "host": ["{{base_url}}"],
+          "path": ["predict"]
+        },
+        "description": "Choose a local JPG/PNG/WEBP/BMP file for the image field. Expected HTTP 200 JSON with label, confidence, ai_probability, and threshold."
+      },
+      "response": []
+    }
+  ]
+}

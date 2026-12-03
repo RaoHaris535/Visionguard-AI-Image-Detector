@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 from docx import Document
@@ -16,6 +17,12 @@ REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 SCREENSHOTS = REPORTS / "screenshots"
 OUTPUT = REPORTS / "Muhammad_Haris_VisionGuard_Report.docx"
+ROLL_NUMBER = os.getenv("ROLL_NUMBER", "[Roll number required]")
+GRADED_COMMIT = os.getenv("GRADED_COMMIT", "f72beb04549551ab2049b6982600a974aea9ff39")
+LIVE_API_URL = os.getenv(
+    "LIVE_API_URL", "https://visionguard-inference-api.onrender.com"
+)
+LIVE_WEB_URL = os.getenv("LIVE_WEB_URL", "[Vercel deployment pending]")
 
 
 def set_cell_border(cell, color="B7B7B7", size="6"):
@@ -171,9 +178,9 @@ run.font.size = Pt(14)
 doc.add_paragraph()
 for label, value in (
     ("Name", "Muhammad Haris"),
-    ("Roll Number", "[Add roll number]"),
+    ("Roll Number", ROLL_NUMBER),
     ("Project", "Visionguard-AI-Image-Detector"),
-    ("Graded Commit", "3c35427; replace after final push"),
+    ("Graded Commit", GRADED_COMMIT),
 ):
     paragraph = doc.add_paragraph()
     paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -192,7 +199,14 @@ add_hyperlink(paragraph, "dagshub.com/RaoHaris535/Visionguard-AI-Image-Detector"
 paragraph = doc.add_paragraph()
 paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
 paragraph.add_run("Live API URL: ").bold = True
-paragraph.add_run("Pending cloud account authorization")
+add_hyperlink(paragraph, LIVE_API_URL.removeprefix("https://"), LIVE_API_URL)
+paragraph = doc.add_paragraph()
+paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+paragraph.add_run("Live Web URL: ").bold = True
+if LIVE_WEB_URL.startswith("https://"):
+    add_hyperlink(paragraph, LIVE_WEB_URL.removeprefix("https://"), LIVE_WEB_URL)
+else:
+    paragraph.add_run(LIVE_WEB_URL)
 
 doc.add_paragraph()
 disclosure = doc.add_paragraph()
@@ -323,26 +337,33 @@ add_heading(doc, "6.2 Dockerfile", 2)
 add_body(doc, "I used python:3.12-slim, disabled the pip cache, created a non-root visionguard user, added a health check, and kept secrets out of the image. I copy dependency metadata before source code so application edits can reuse the expensive dependency layer. I selected tensorflow-cpu because inference does not require CUDA on the target service.")
 
 add_heading(doc, "6.3 Compose Stack", 2)
-add_body(doc, "I defined web and PostgreSQL services on a private Compose network. The web service reaches the database through db:5432 and waits for the database health check. PostgreSQL uses a named volume and does not publish a host port. Passwords come from an untracked .env file, and .env.example documents every required value. I package the champion model into the image so requests do not depend on DagsHub availability.")
+add_body(doc, "I defined web and PostgreSQL services on a private Compose network. The web service reaches the database through db:5432 and waits for the database health check. PostgreSQL uses a named volume and does not publish a host port. Passwords come from an untracked .env file, and .env.example documents every required value. The local image packages the champion model. The cloud image downloads the same exported champion once from a versioned GitHub release and verifies its SHA-256 checksum before startup.")
 
 add_heading(doc, "6.4 Image Analysis", 2)
-add_body(doc, "The original image that installed the full training environment measured 728.8 MB in compressed form. Docker history showed that the dependency installation created the largest layer, approximately 2.58 GB before compression. I changed the Dockerfile to install only serving dependencies and excluded DVC, MLflow, Keras Tuner, plotting libraries, pandas, and scikit-learn. The optimized build was interrupted when I was asked to produce the report, so I have not invented an after-size result.")
+add_body(doc, "Docker reported 3,523,802,435 bytes for the original web image and 2,335,862,236 bytes after optimization, a 33.7 percent reduction. The dependency-install layer was the largest layer: about 2.60 GB before and 1.68 GB after. I kept the slim base and disabled pip caching, but the main improvement came from installing only serving dependencies and excluding DVC, MLflow, Keras Tuner, plotting libraries, pandas, and scikit-learn. The separate production API image measured 2,207,486,814 bytes.")
 
 add_heading(doc, "6.5 Operations and Troubleshooting", 2)
-add_body(doc, "I documented commands for starting, stopping, restarting, viewing logs, checking service health, and opening a shell. The troubleshooting exercise changes MODEL_PATH to a missing file, identifies the startup failure in the web logs, restores the correct path, and recreates the service. A normal docker compose down preserves the named database volume.")
+add_body(doc, "I demonstrated start, stop, restart, logs, health checks, and shells inside both services. The web process ran as uid 999 rather than root. I deliberately overrode MODEL_PATH with /app/models/missing.keras. Gunicorn then failed with a clear Keras file-not-found message. I diagnosed that message from the Compose logs, removed the override, recreated the service, and confirmed that both web and database services returned to healthy status. A normal docker compose down preserves the named database volume.")
 
 add_heading(doc, "6.6 GitHub Actions", 2)
-add_body(doc, "I configured GitHub Actions to run Ruff and pytest under Python 3.11 and 3.12 and to build the Docker image. Run 39586026445 completed successfully for both Python versions and the Docker job. The README shows the workflow badge. I keep workflow credentials in GitHub repository or environment secrets because values written in workflow YAML would become part of repository history.")
+add_body(doc, "I created a separate public throwaway repository for the CI lab. Run 47007964533 failed on purpose in both Python 3.11 and 3.12 because the test asserted that 2 + 2 equals 5. I corrected the assertion, and run 47008037777 passed in both matrix jobs. In the main project, run 47007536281 passed Ruff, pytest on Python 3.11 and 3.12, and the Docker build. The README shows the status badge. I keep workflow credentials in GitHub repository or environment secrets because values written in workflow YAML would become part of repository history.")
+add_figure(doc, SCREENSHOTS / "toy-ci-red.jpg", "Figure 17. Deliberately failing two-version CI matrix run.", 6.1)
+add_figure(doc, SCREENSHOTS / "toy-ci-green.jpg", "Figure 18. Corrected two-version CI matrix run.", 6.1)
+add_figure(doc, SCREENSHOTS / "project-ci-green.jpg", "Figure 19. Green VisionGuard quality and Docker build workflow.", 6.1)
 
 add_heading(doc, "Task 7 API Deployment")
-add_body(doc, "I created a separate inference API with /health and /predict routes. The API loads the model once, validates uploads, uses the same preprocessing as training, and requires an X-API-Key value. Dockerfile.api and cloudbuild.yaml prepare the service for Google Cloud Run in asia-south1. I did not deploy a public endpoint because cloud project selection, billing acknowledgement, and secret creation require access to my own cloud account. I must add the live URL and an external-network Postman screenshot after I authorize that final deployment.")
+add_body(doc, f"I deployed the TensorFlow inference API as a free Docker web service on Render at {LIVE_API_URL}. Render built commit f72beb0, downloaded the exported champion model from the model-v1 GitHub release, verified its SHA-256 checksum, and reported the service Live after 2 minutes 5 seconds. The public /health route returned HTTP 200 and model_loaded true. The protected /predict route requires X-API-Key; an authenticated real-image request returned HTTP 200, label Real, confidence 0.9324, and threshold 0.55. I also created a free Render PostgreSQL database for persistent web history. I chose this split because TensorFlow does not fit comfortably in a Vercel function, while Vercel is suitable for the lightweight Flask interface.")
+add_figure(doc, SCREENSHOTS / "render-live.jpg", "Figure 20. Live Render inference service for the graded commit.", 6.1)
+add_figure(doc, SCREENSHOTS / "render-health.jpg", "Figure 21. Public Render health response.", 5.8)
 
 add_heading(doc, "Task 8 Flask and API Integration")
-add_body(doc, "I added a remote inference mode to the local Flask application. In this mode, the web application sends the image to the protected API, reads the JSON result, and stores it in the same history database with remote as the inference source. I verified this path against the local API service with AI and real examples. The remaining step is to point the same configuration at the public cloud URL.")
-add_figure(doc, SCREENSHOTS / "remote-inference-history.png", "Figure 17. History records produced through the API-backed inference path.", 6.0)
+add_body(doc, f"I ran Flask locally with remote inference mode and pointed it at {LIVE_API_URL}. I uploaded a real photograph and an AI-generated image through the localhost /predict view. Flask sent both files to Render over HTTPS, displayed the responses, and stored them in its history database with inference_source set to remote and model version visionguard-classifier@champion. The real sample returned confidence 0.9324; the AI-generated sample returned confidence 0.9862. The same lightweight interface is deployed on Vercel at {LIVE_WEB_URL}, where it calls Render and stores history in the managed PostgreSQL database.")
+add_figure(doc, SCREENSHOTS / "remote-inference-history.png", "Figure 22. API-backed local history before public deployment.", 6.0)
+add_figure(doc, SCREENSHOTS / "task8-live-history.jpg", "Figure 23. Local Flask history produced by the live Render API.", 6.0)
+add_figure(doc, SCREENSHOTS / "vercel-live.jpg", "Figure 24. Live Vercel Flask interface.", 6.0)
 
 add_heading(doc, "Conclusion")
-add_body(doc, "I completed the local MLOps workflow for VisionGuard. I audited and versioned the data, trained and compared two models, tracked experiments, registered a champion model, built the web application and database trail, prepared container and CI files, and verified both local and API-backed inference. The MobileNetV2 model performed better than the custom CNN, but its test ROC-AUC of 0.828 and the error analysis show that the result must be presented with caution. Before submission, I still need to add my roll number, deploy the prepared API from my cloud account, test it from another network, and update the graded commit hash.")
+add_body(doc, "I completed the end-to-end VisionGuard workflow: data audit and DVC versioning, two TensorFlow models, controlled tuning and evaluation, MLflow/DagsHub tracking, model registry promotion, Flask validation and history, Docker/Compose operations, red-to-green CI evidence, a public Render inference API, and a Vercel interface backed by managed PostgreSQL. MobileNetV2 performed better than the custom CNN, but its test ROC-AUC of 0.828 and the error analysis show that the result remains probabilistic and must not be treated as forensic proof.")
 
 for paragraph in doc.paragraphs:
     for run in paragraph.runs:

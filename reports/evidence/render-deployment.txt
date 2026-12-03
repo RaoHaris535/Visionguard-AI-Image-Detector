@@ -1,0 +1,31 @@
+VisionGuard Render deployment verification
+Date: 2026-12-03 (Asia/Karachi)
+Blueprint: visionguard
+Commit: f72beb04549551ab2049b6982600a974aea9ff39
+
+Resources
+---------
+Web service: visionguard-inference-api (Docker, Free)
+Database: visionguard-postgres (PostgreSQL 18, Free)
+Public API: https://visionguard-inference-api.onrender.com
+Health endpoint: https://visionguard-inference-api.onrender.com/health
+
+Render reported the deployment Live after 2 minutes 5 seconds. The health endpoint returned HTTP
+200 with:
+
+{"model_loaded":true,"status":"healthy"}
+
+Protected live prediction
+-------------------------
+A real-image sample was submitted over HTTPS with the API key loaded from the untracked local .env
+file. The key was not printed or stored in this evidence file. Render returned HTTP 200 with:
+
+{
+  "ai_probability": 0.06755729019641876,
+  "confidence": 0.9324427098035812,
+  "label": "Real",
+  "threshold": 0.55
+}
+
+The result proves that the public service downloaded the checksum-verified champion model, loaded it,
+accepted an authenticated multipart upload, applied the production threshold, and returned JSON.

@@ -1,0 +1,23 @@
+VisionGuard throwaway GitHub Actions lab
+Date: 2026-12-03 (Asia/Karachi)
+Repository: https://github.com/RaoHaris535/visionguard-ci-lab
+
+Intentional red run
+-------------------
+Commit: 0e6ed37 (test: demonstrate intentional CI failure)
+Run: https://github.com/RaoHaris535/visionguard-ci-lab/actions/runs/47007964533
+Conclusion: completed with failure. The deliberately incorrect assertion `2 + 2 == 5` failed in
+both Python 3.11 and Python 3.12 matrix jobs.
+
+Corrected green run
+-------------------
+Commit: 22d455d (fix: make toy test pass)
+Run: https://github.com/RaoHaris535/visionguard-ci-lab/actions/runs/47008037777
+Conclusion: completed successfully. Both Python 3.11 and Python 3.12 matrix jobs installed pytest
+and passed the corrected assertion `2 + 2 == 4`.
+
+Applied project CI
+------------------
+Run: https://github.com/RaoHaris535/Visionguard-AI-Image-Detector/actions/runs/47007536281
+Conclusion: completed successfully for commit f72beb0. The project workflow ran linting, tests, and
+the container build check. The workflow badge is present at the top of README.md.

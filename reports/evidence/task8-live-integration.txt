@@ -1,0 +1,30 @@
+Task 8 live Flask-to-API integration
+Date: 2026-12-03 (Asia/Karachi)
+
+The Flask interface ran locally with:
+
+INFERENCE_MODE=remote
+INFERENCE_API_URL=https://visionguard-inference-api.onrender.com
+MODEL_VERSION=visionguard-classifier@champion
+
+The API key was loaded from the untracked .env file and was not printed. Gunicorn served the local
+interface at http://127.0.0.1:8010. Two different files were uploaded through the local `/predict`
+view. The view sent each file to the hosted Render API and wrote the response to the local history
+database.
+
+History records
+---------------
+1. 10-tips-for-stunning-portrait-photography-9.jpg
+   Verdict: Real
+   Confidence: 0.9324
+   Inference source: remote
+   Model: visionguard-classifier@champion
+
+2. il_fullxfull.4616860275_kccz.jpg
+   Verdict: AI generated
+   Confidence: 0.9862
+   Inference source: remote
+   Model: visionguard-classifier@champion
+
+This verifies the assignment's required architecture: Flask itself runs on localhost, makes HTTPS
+API calls to the cloud-hosted model, and displays/persists multiple model responses in its history.

@@ -1,0 +1,11 @@
+VisionGuard isolated environment
+Date: 2026-12-03 (Asia/Karachi)
+
+$ uv run python -c "import platform, tensorflow as tf; ..."
+Python 3.12.15
+TensorFlow 2.21.0
+GPU devices []
+
+The empty GPU list confirms that this machine used the CPU execution path. The project therefore
+uses tensorflow-cpu in serving images and does not install a CUDA runtime that the deployment cannot
+use. Exact project dependency resolution is recorded in uv.lock.

@@ -107,3 +107,5 @@ curl --fail \
 
 Repeat the authorized request in Postman from a different network and capture the URL, request
 header name, uploaded file field, response status, and JSON body without exposing the API key.
+The importable `postman/VisionGuard.postman_collection.json` collection already contains the health
+and prediction requests; its `api_key` collection variable is intentionally empty.

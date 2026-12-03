@@ -9,6 +9,9 @@ The assessment warm-ups are isolated from the production pipeline:
   and the model. Run it twice with different learning rates locally, then once with DagsHub settings.
 - `scripts/toy_keras_tuner.py` uses random search to compare hidden-unit and learning-rate choices on
   Fashion-MNIST.
+- The separate [visionguard-ci-lab](https://github.com/RaoHaris535/visionguard-ci-lab) repository
+  preserves the required red-to-green GitHub Actions matrix demonstration. Run `47007964533` fails
+  on Python 3.11 and 3.12; run `47008037777` passes on both versions after the assertion is fixed.
 
 Generated workspaces and run artifacts are intentionally ignored because they contain nested Git/DVC
 metadata or machine-generated experiment outputs.

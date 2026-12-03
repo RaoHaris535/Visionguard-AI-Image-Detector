@@ -4,6 +4,9 @@ This directory is the Vercel project root for the lightweight Flask interface. I
 TensorFlow. It sends each validated upload to the protected Render inference API and records the
 returned decision in PostgreSQL when `DATABASE_URL` is configured.
 
+Current Vercel Flask deployments detect the top-level `app` object in `app.py` without a custom
+rewrite or function pattern. The project therefore uses Vercel's zero-configuration Flask preset.
+
 Required Vercel environment variables:
 
 - `SECRET_KEY`
