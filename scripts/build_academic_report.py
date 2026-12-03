@@ -17,7 +17,7 @@ REPORTS = ROOT / "reports"
 FIGURES = REPORTS / "figures"
 SCREENSHOTS = REPORTS / "screenshots"
 ROLL_NUMBER = os.getenv("ROLL_NUMBER", "23L-0807")
-OUTPUT = REPORTS / f"{ROLL_NUMBER}_VisionGuard.docx"
+OUTPUT = ROOT / f"{ROLL_NUMBER}_VisionGuard.docx"
 GRADED_COMMIT = os.getenv("GRADED_COMMIT", "865ea1cc86bd016c14d3ae2d7a701ab37cb247c2")
 LIVE_API_URL = os.getenv(
     "LIVE_API_URL", "https://visionguard-inference-api.onrender.com"

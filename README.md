@@ -16,8 +16,8 @@ Try the [live VisionGuard interface](https://visionguard-ai-image-detector.verce
 secret-free [Postman collection](postman/VisionGuard.postman_collection.json). Render's free service
 may need about one minute to wake after an idle period.
 
-The completed project report is available as [PDF](reports/23L-0807_VisionGuard.pdf) and
-[Word document](reports/23L-0807_VisionGuard.docx).
+The completed project report is available as [PDF](23L-0807_VisionGuard.pdf) and
+[Word document](23L-0807_VisionGuard.docx).
 
 ## System design
 
