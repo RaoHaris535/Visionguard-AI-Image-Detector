@@ -1,5 +1,10 @@
 # Render API and Vercel Interface Deployment
 
+Deployed endpoints:
+
+- Vercel interface: https://visionguard-ai-image-detector.vercel.app
+- Render API: https://visionguard-inference-api.onrender.com
+
 The required model API runs as a Docker web service on Render. The lightweight Flask interface can
 run locally for the graded Task 8 demonstration and is also deployable to Vercel from
 `deploy/vercel`. Both interfaces call the same protected Render endpoint.

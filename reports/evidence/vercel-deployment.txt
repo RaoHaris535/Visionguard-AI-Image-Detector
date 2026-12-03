@@ -1,0 +1,40 @@
+VisionGuard Vercel deployment verification
+Date: 2026-12-03 (Asia/Karachi)
+Project: visionguard-ai-image-detector
+Commit: cf1992c
+Production URL: https://visionguard-ai-image-detector.vercel.app
+
+Configuration
+-------------
+Root directory: deploy/vercel
+Framework preset: Flask
+TensorFlow: not installed in the Vercel function
+Inference service: https://visionguard-inference-api.onrender.com
+Database: Render PostgreSQL through the external connection URL
+
+Vercel reported the production deployment Ready. The health route returned HTTP 200 with:
+
+{
+  "database": "available",
+  "inference_mode": "render-api",
+  "model_version": "visionguard-classifier@champion",
+  "status": "healthy"
+}
+
+End-to-end production requests
+------------------------------
+Two multipart image uploads were sent to the Vercel `/predict` route. Vercel validated each upload,
+called the protected Render model API, rendered the result, and inserted the record into PostgreSQL.
+
+1. Real image: HTTP 200, label Real, confidence 93.2 percent.
+2. AI-generated image: HTTP 200, label AI generated, confidence 98.6 percent.
+
+The public `/history` page displayed both rows with model `visionguard-classifier@champion` and source
+`render-api`. Uploaded image bytes were not retained.
+
+Troubleshooting
+---------------
+The first build failed because a legacy `functions.app.py` pattern did not match a function inside an
+`api` directory. Current Vercel Flask deployments recognize the top-level `app` object directly. I
+removed the unnecessary `vercel.json` rewrite/function pattern, pushed commit cf1992c, and Vercel's
+zero-configuration Flask preset deployed successfully.

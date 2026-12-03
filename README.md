@@ -4,10 +4,17 @@
 [![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.21-FF6F00?logo=tensorflow&logoColor=white)](https://www.tensorflow.org/)
 [![MLflow](https://img.shields.io/badge/Tracked%20with-MLflow-0194E2?logo=mlflow&logoColor=white)](https://mlflow.org/)
+[![Live UI](https://img.shields.io/badge/Live%20UI-Vercel-000000?logo=vercel)](https://visionguard-ai-image-detector.vercel.app)
+[![Live API](https://img.shields.io/badge/Live%20API-Render-46E3B7?logo=render&logoColor=000000)](https://visionguard-inference-api.onrender.com/health)
 
 VisionGuard is an end-to-end MLOps project that classifies an uploaded image as AI-generated or real. It pairs reproducible TensorFlow training with DVC data versioning, MLflow experiment tracking, model-registry promotion, a Flask interface, a permanent PostgreSQL audit trail, Docker Compose, automated tests, and a separately deployable inference API.
 
 The application reports a probabilistic signal rather than claiming forensic certainty. Every stored result records the decision, confidence, threshold, model version, inference source, timestamp, and a SHA-256 content hash. Uploaded image bytes are processed in memory and are not retained by the web application. The production pathway uses a TensorFlow API on Render and a lightweight Flask interface on Vercel; the same interface also runs locally for the graded integration demonstration.
+
+Try the [live VisionGuard interface](https://visionguard-ai-image-detector.vercel.app), check the
+[public API health endpoint](https://visionguard-inference-api.onrender.com/health), or import the
+secret-free [Postman collection](postman/VisionGuard.postman_collection.json). Render's free service
+may need about one minute to wake after an idle period.
 
 ## System design
 

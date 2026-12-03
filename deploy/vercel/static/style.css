@@ -59,7 +59,7 @@ dd { margin: 4px 0 0; font-weight: 700; overflow-wrap: anywhere; }
 .page-heading p:last-child { color: var(--muted); }
 .table-shell { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
-th, td { padding: 18px 20px; border-bottom: 1px solid var(--line); text-align: left; white-space: nowrap; }
+th, td { padding: 16px 14px; border-bottom: 1px solid var(--line); text-align: left; overflow-wrap: anywhere; }
 th { color: var(--muted); background: #f8fafc; font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 .status { padding: 6px 10px; border-radius: 99px; background: var(--mint); font-size: 0.86rem; font-weight: 750; }
 .empty-state { padding: 54px; text-align: center; color: var(--muted); }

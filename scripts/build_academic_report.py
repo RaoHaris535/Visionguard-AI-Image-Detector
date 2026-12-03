@@ -22,7 +22,9 @@ GRADED_COMMIT = os.getenv("GRADED_COMMIT", "f72beb04549551ab2049b6982600a974aea9
 LIVE_API_URL = os.getenv(
     "LIVE_API_URL", "https://visionguard-inference-api.onrender.com"
 )
-LIVE_WEB_URL = os.getenv("LIVE_WEB_URL", "[Vercel deployment pending]")
+LIVE_WEB_URL = os.getenv(
+    "LIVE_WEB_URL", "https://visionguard-ai-image-detector.vercel.app"
+)
 
 
 def set_cell_border(cell, color="B7B7B7", size="6"):
@@ -361,6 +363,7 @@ add_body(doc, f"I ran Flask locally with remote inference mode and pointed it at
 add_figure(doc, SCREENSHOTS / "remote-inference-history.png", "Figure 22. API-backed local history before public deployment.", 6.0)
 add_figure(doc, SCREENSHOTS / "task8-live-history.jpg", "Figure 23. Local Flask history produced by the live Render API.", 6.0)
 add_figure(doc, SCREENSHOTS / "vercel-live.jpg", "Figure 24. Live Vercel Flask interface.", 6.0)
+add_figure(doc, SCREENSHOTS / "vercel-history.jpg", "Figure 25. Vercel history stored in managed PostgreSQL.", 6.0)
 
 add_heading(doc, "Conclusion")
 add_body(doc, "I completed the end-to-end VisionGuard workflow: data audit and DVC versioning, two TensorFlow models, controlled tuning and evaluation, MLflow/DagsHub tracking, model registry promotion, Flask validation and history, Docker/Compose operations, red-to-green CI evidence, a public Render inference API, and a Vercel interface backed by managed PostgreSQL. MobileNetV2 performed better than the custom CNN, but its test ROC-AUC of 0.828 and the error analysis show that the result remains probabilistic and must not be treated as forensic proof.")
